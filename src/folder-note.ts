@@ -10,6 +10,32 @@ enum NoteFileMethod {
     Index, Inside, Outside,
 }
 
+function addClass(el: Element, cls: string) {
+    if (el.classList) {
+        el.classList.add(cls);
+    } else if (typeof (el as any).addClass === 'function') {
+        (el as any).addClass(cls);
+    }
+}
+
+function removeClass(el: Element, cls: string) {
+    if (el.classList) {
+        el.classList.remove(cls);
+    } else if (typeof (el as any).removeClass === 'function') {
+        (el as any).removeClass(cls);
+    }
+}
+
+function hasClass(el: Element, cls: string): boolean {
+    if (el.classList) {
+        return el.classList.contains(cls);
+    }
+    if (typeof (el as any).hasClass === 'function') {
+        return (el as any).hasClass(cls);
+    }
+    return false;
+}
+
 export class FolderNote {
     app: App;
     // copy from settings
@@ -86,20 +112,51 @@ export class FolderNote {
         let folderPath = '';
         let folderName = '';
 
-        const className = folderItemEl.className.toString();
-        let folderElem = folderItemEl;
-        if (className.contains('nav-folder-title-content')) {
-            folderName = folderElem.getText();
-            folderElem = folderItemEl.parentElement;
-            folderPath = folderElem.attributes.getNamedItem('data-path').textContent;
+        if (!folderItemEl) {
+            this.setByFolderPath('');
+            return folderItemEl;
         }
-        else if (className.contains('nav-folder-title')) {
-            folderPath = folderItemEl.attributes.getNamedItem('data-path').textContent;
-            folderName = folderItemEl.lastElementChild.getText();
+
+        // Ignore clicks on the collapse/expand chevron
+        if (typeof folderItemEl.closest === 'function' && folderItemEl.closest('.nav-folder-collapse-indicator')) {
+            this.setByFolderPath('');
+            return folderItemEl;
+        }
+
+        const className = folderItemEl.className ? folderItemEl.className.toString() : '';
+        let folderElem: Element | null = null;
+
+        if (typeof folderItemEl.closest === 'function') {
+            folderElem = folderItemEl.closest('.nav-folder-title');
+        }
+
+        if (!folderElem) {
+            if (className.contains('nav-folder-title-content')) {
+                folderElem = folderItemEl.parentElement;
+            } else if (className.contains('nav-folder-title')) {
+                folderElem = folderItemEl;
+            } else {
+                folderElem = folderItemEl;
+            }
+        }
+
+        if (folderElem) {
+            folderPath = folderElem.getAttribute?.('data-path') ??
+                         folderElem.attributes?.getNamedItem('data-path')?.textContent ?? '';
+
+            // Find folder name from .nav-folder-title-content if present
+            const contentEl = folderElem.querySelector?.('.nav-folder-title-content');
+            if (contentEl) {
+                folderName = (contentEl as any).getText?.() ?? contentEl.textContent ?? '';
+            } else if (className.contains('nav-folder-title-content')) {
+                folderName = (folderItemEl as any).getText?.() ?? folderItemEl.textContent ?? '';
+            } else if (folderElem.lastElementChild) {
+                folderName = (folderElem.lastElementChild as any).getText?.() ?? folderElem.lastElementChild.textContent ?? '';
+            }
         }
 
         // fix the folder path
-        if (folderPath.length > 0) {
+        if (folderPath.length > 0 && folderName.length > 0) {
             const slashLast = folderPath.lastIndexOf('/');
             const folderPathLast = folderPath.split('/').pop();
             if (folderPathLast != folderName) {
@@ -110,7 +167,7 @@ export class FolderNote {
         // set to mine
         this.setByFolderPath(folderPath);
 
-        // return the element in useage
+        // return the element in usage
         return folderElem;
     }
 
@@ -210,12 +267,12 @@ export class FolderNote {
 
         // open the note
         if (folderNoteExists) {
-            this.hideFolderNote(folderElem);
+            if (folderElem) this.hideFolderNote(folderElem);
             // show the note
             await this.app.workspace.openLinkText(this.notePath, '', false, { active: true });
         } 
-        else if (folderElem.hasClass('has-folder-note')) {
-            folderElem.removeClass('has-folder-note');
+        else if (folderElem && hasClass(folderElem, 'has-folder-note')) {
+            removeClass(folderElem, 'has-folder-note');
         }
     }
 
@@ -281,14 +338,17 @@ export class FolderNote {
 
     // hide folder note
     hideFolderNote(folderElem: Element) {
+        if (!folderElem) return;
         // modify the element
         const hideSetting = this.hideNoteFile;
-        folderElem.addClass('has-folder-note');
+        addClass(folderElem, 'has-folder-note');
         let parentElem = folderElem.parentElement;
+        if (!parentElem) return;
         let fileSelector = ':scope > div.nav-folder-children > div.nav-file > div.nav-file-title';
         const isOutsideMethod = (this.method == NoteFileMethod.Outside);
         if (isOutsideMethod) {
             parentElem = parentElem.parentElement;
+            if (!parentElem) return;
             fileSelector = ':scope > div.nav-file > div.nav-file-title';
         }
         // match the full path, not the title: titles have no extension, so
@@ -298,10 +358,10 @@ export class FolderNote {
             .forEach(function (fileElem) {
                 const filePath = fileElem.getAttribute('data-path');
                 if (hideSetting && (filePath == notePath)) {
-                    fileElem.addClass('is-folder-note');
+                    addClass(fileElem, 'is-folder-note');
                 }
                 else if (!isOutsideMethod) {
-                    fileElem.removeClass('is-folder-note');
+                    removeClass(fileElem, 'is-folder-note');
                 }
                 // console.log('isOutsideMethod: ', isOutsideMethod);
             }
