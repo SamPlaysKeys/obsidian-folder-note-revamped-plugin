@@ -21,6 +21,7 @@ import {
 export default class FolderNotePlugin extends Plugin {
     settings: FolderNotePluginSettings;
     folderNote: FolderNote;
+    private registeredDocuments = new WeakSet<Document>();
 
     async onload() {
         // load settings
@@ -44,27 +45,31 @@ export default class FolderNotePlugin extends Plugin {
         // for settings
         this.addSettingTab(new FolderNoteSettingTab(this.app, this));
 
-        // for file explorer click
-        this.registerDomEvent(activeDocument, 'click', (evt: MouseEvent) => {
-            // get the folder path
-            const elemTarget = (evt.target as Element);
-            const folderElem = this.folderNote.setByFolderElement(elemTarget);
+        // Register click listeners for file explorer in main window and popout windows
+        this.registerDocumentListener(typeof document !== 'undefined' ? document : null);
+        if (typeof activeDocument !== 'undefined' && activeDocument) {
+            this.registerDocumentListener(activeDocument);
+        }
 
-            // open the infor note
-            if (this.folderNote.folderPath.length > 0) {
-                // any key?
-                let newKey = false;
-                if (this.settings.folderNoteKey == 'ctrl') {
-                    newKey = (evt.ctrlKey || evt.metaKey);
-                }
-                else if (this.settings.folderNoteKey == 'alt') {
-                    newKey = evt.altKey;
-                }
-
-                // open it
-                void this.folderNote.openFolderNote(folderElem, newKey);
+        // Register on newly opened popout windows
+        this.registerEvent(this.app.workspace.on('window-open', (_win, window) => {
+            if (window?.document) {
+                this.registerDocumentListener(window.document);
             }
+        }));
+
+        // Register on all existing leaves once layout is ready (or immediately if already ready)
+        this.app.workspace.onLayoutReady(() => {
+            this.registerAllLeafDocuments();
         });
+
+        // Also track active leaf changes in case leaves move between windows
+        this.registerEvent(this.app.workspace.on('active-leaf-change', (leaf) => {
+            const doc = leaf?.view?.containerEl?.ownerDocument;
+            if (doc) {
+                this.registerDocumentListener(doc);
+            }
+        }));
 
         this.addCommand({
             id: 'insert-folder-brief',
@@ -132,5 +137,47 @@ export default class FolderNotePlugin extends Plugin {
     async handleFileDelete(pathToDel: TAbstractFile) {
         if (!this.settings.folderDelete2Note) return;
         await this.folderNote.deleteFolder(pathToDel.path);
+    }
+
+    private registerDocumentListener(doc?: Document | null) {
+        if (!doc || this.registeredDocuments.has(doc)) return;
+        this.registeredDocuments.add(doc);
+        this.registerDomEvent(doc, 'click', (evt: MouseEvent) => {
+            this.handleExplorerClick(evt);
+        });
+    }
+
+    private registerAllLeafDocuments() {
+        if (typeof this.app.workspace?.iterateAllLeaves === 'function') {
+            this.app.workspace.iterateAllLeaves((leaf) => {
+                const doc = leaf?.view?.containerEl?.ownerDocument;
+                if (doc) {
+                    this.registerDocumentListener(doc);
+                }
+            });
+        }
+    }
+
+    private handleExplorerClick(evt: MouseEvent) {
+        const target = evt.target;
+        const elemTarget = target instanceof Element ? target : (target as Node)?.parentElement;
+        if (!elemTarget) return;
+
+        const folderElem = this.folderNote.setByFolderElement(elemTarget);
+
+        // open the info note
+        if (this.folderNote.folderPath.length > 0) {
+            // any key?
+            let newKey = false;
+            if (this.settings.folderNoteKey == 'ctrl') {
+                newKey = (evt.ctrlKey || evt.metaKey);
+            }
+            else if (this.settings.folderNoteKey == 'alt') {
+                newKey = evt.altKey;
+            }
+
+            // open it
+            void this.folderNote.openFolderNote(folderElem, newKey);
+        }
     }
 }
