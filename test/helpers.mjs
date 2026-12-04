@@ -28,7 +28,23 @@ export class TFolder extends TAbstractFile {
 	}
 }
 
-const stubs = { TAbstractFile, TFile, TFolder, Plugin: class {}, PluginSettingTab: class {} };
+const stubs = {
+	TAbstractFile,
+	TFile,
+	TFolder,
+	Plugin: class Plugin {
+		constructor(app, manifest) {
+			this.app = app;
+			this.manifest = manifest;
+		}
+	},
+	PluginSettingTab: class PluginSettingTab {
+		constructor(app, plugin) {
+			this.app = app;
+			this.plugin = plugin;
+		}
+	},
+};
 const obsidianStub = new Proxy(stubs, {
 	get: (target, prop) => {
 		if (prop === '__esModule') return false;
@@ -128,7 +144,7 @@ export function makeApp(files = {}, folders = []) {
 			getRoot: () => rootFolder,
 			getAbstractFileByPath: (path) => byPath.get(path) ?? null,
 			cachedRead: async (file) => contents.get(file.path),
-			on: (name, handler) => { handlers[name].push(handler); },
+			on: (name, handler) => { (handlers[name] ??= []).push(handler); },
 			adapter: {
 				exists: async (path) => byPath.has(path),
 				rename: async (oldPath, newPath) => {
