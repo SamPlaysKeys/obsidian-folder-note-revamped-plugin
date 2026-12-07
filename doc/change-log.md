@@ -2,6 +2,11 @@
 
 **For updating from version < 0.4.0**, please refer to [Update from old version](update-old-version.md).
 
+## 1.1.x
+
+- folder cards in `ccard` blocks (`folder_brief_live`, `{{FOLDER_BRIEF}}`, and "Insert Folder Brief") now link directly to their folder note when one exists across Inside, Index, and Outside layouts; based on an initial proof-of-concept (PoC) PR by [marquiswang](https://github.com/marquiswang) in the original repo, with all production code written independently from scratch including layout support and note existence checks ([#71](https://redirect.github.com/xpgo/obsidian-folder-note-plugin/issues/71), 1.1.0)
+- add an `exclude` option (single string or list, supporting exact matches, relative paths, and `*`/`?` wildcards) to `folder_brief_live` `ccard` blocks to filter out matching folders and files ([#50](https://redirect.github.com/xpgo/obsidian-folder-note-plugin/issues/50), 1.1.0)
+
 ## 1.0.x
 
 Version numbering restarts at 1.0.1 for Folder Note Revamped. The jump accounts for the differences from the original plugin: the original's last release was 0.7.3 (its `package.json` said 0.9.7), and this revamp has a new plugin ID, so it is a separate plugin from there on.

@@ -48,6 +48,10 @@ export class FolderNote {
         }
     }
 
+    isOutsideMethod(): boolean {
+        return this.method == NoteFileMethod.Outside;
+    }
+
     // clear
     emptyPath() {
         this.folderPath = '';
@@ -267,7 +271,7 @@ export class FolderNote {
             .replace(/{{FOLDER_PATH}}/g, () => this.folderPath)
         // keyword: {{FOLDER_BRIEF}}
         if (content.contains('{{FOLDER_BRIEF}}')) {
-            const folderBrief = new FolderBrief(this.app);
+            const folderBrief = new FolderBrief(this.app, this);
             const briefCards = await folderBrief.makeBriefCards(this.folderPath, this.notePath);
             content = content.replace('{{FOLDER_BRIEF}}', () => briefCards.getYamlCode());
         }

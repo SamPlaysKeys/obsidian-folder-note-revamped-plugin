@@ -1,6 +1,7 @@
 
-import { App, TFile, TFolder, } from "obsidian";
+import { App, TAbstractFile, TFile, TFolder, } from "obsidian";
 import { CardStyle, CardBlock, CardItem } from './card-item'
+import type { FolderNote } from './folder-note';
 
 // ------------------------------------------------------------
 // Folder Brief
@@ -8,20 +9,25 @@ import { CardStyle, CardBlock, CardItem } from './card-item'
 
 export class FolderBrief {
     app: App;
+    folderNote?: FolderNote;
     folderPath: string;
     briefMax: number;
     noteOnly: boolean;
+    exclude: string[];
 
-    constructor(app: App) {
+    constructor(app: App, folderNote?: FolderNote) {
         this.app = app;
+        this.folderNote = folderNote;
         this.folderPath = '';
         this.briefMax = 64;
         this.noteOnly = false;
+        this.exclude = [];
     }
 
     // generate folder overview
     async makeBriefCards(folderPath: string, activeNotePath: string) {
         // set note name
+        this.folderPath = folderPath;
         const cardBlock = new CardBlock();
 
         // children from the vault tree: hidden folders such as .obsidian are not part of it
@@ -32,11 +38,14 @@ export class FolderBrief {
 
         // sub folders
         if (!this.noteOnly) {
+            const skipOutside = !this.folderNote || this.folderNote.isOutsideMethod();
             for (let i = 0; i < subFolderList.length; i++) {
                 const subFolderPath = subFolderList[i].path;
-                // have outside folder note?
-                const noteExists = this.app.vault.getAbstractFileByPath(subFolderPath + '.md') instanceof TFile;
-                if (!noteExists) {
+                // In Outside mode (or without a FolderNote instance), skip folders that have
+                // a sibling <folder>.md note so they appear once as that note card.
+                const outsideNoteExists = skipOutside &&
+                    this.app.vault.getAbstractFileByPath(subFolderPath + '.md') instanceof TFile;
+                if (!outsideNoteExists) {
                     const folderCard = await this.makeFolderCard(folderPrefix, subFolderPath);
                     cardBlock.addCard(folderCard);
                 }
@@ -56,6 +65,30 @@ export class FolderBrief {
         return cardBlock;
     }
 
+    isExcluded(item: TAbstractFile): boolean {
+        if (!this.exclude || this.exclude.length === 0) return false;
+        const basePrefix = (this.folderPath && this.folderPath !== '/') ? this.folderPath + '/' : '';
+        const relPath = (basePrefix && item.path.startsWith(basePrefix))
+            ? item.path.substring(basePrefix.length)
+            : item.path;
+        return this.exclude.some((pattern) => {
+            if (!pattern) return false;
+            if (pattern.includes('/')) {
+                return this.matchPattern(relPath, pattern) || this.matchPattern(item.path, pattern);
+            }
+            return this.matchPattern(item.name, pattern);
+        });
+    }
+
+    matchPattern(text: string, pattern: string): boolean {
+        if (!pattern.includes('*') && !pattern.includes('?')) {
+            return text === pattern;
+        }
+        const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+        const regexStr = '^' + escaped.replace(/\*/g, '.*').replace(/\?/g, '.') + '$';
+        return new RegExp(regexStr).test(text);
+    }
+
     // sorted sub folders and files of a folder, "/" is the vault root
     getChildren(folderPath: string) {
         const folder = (folderPath == '/' || folderPath == '') ?
@@ -64,6 +97,7 @@ export class FolderBrief {
         const files: TFile[] = [];
         if (folder instanceof TFolder) {
             for (const child of folder.children) {
+                if (this.isExcluded(child)) continue;
                 if (child instanceof TFolder) folders.push(child);
                 else if (child instanceof TFile) files.push(child);
             }
@@ -77,6 +111,14 @@ export class FolderBrief {
         // title
         const subFolderName = subFolderPath.split('/').pop();
         const card = new CardItem(subFolderName, CardStyle.Folder);
+
+        // link to the folder's note if one exists
+        if (this.folderNote) {
+            const notePath = this.folderNote.getFolderNotePath(subFolderPath)[0];
+            if (notePath && this.app.vault.getAbstractFileByPath(notePath) instanceof TFile) {
+                card.setTitleLink(notePath);
+            }
+        }
 
         // description
         const subChildren = this.getChildren(subFolderPath);

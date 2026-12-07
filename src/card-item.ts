@@ -29,6 +29,7 @@ export interface CardBlockYaml {
     folder?: string;
     briefMax?: number;
     noteOnly?: boolean;
+    exclude?: string | string[];
 }
 
 export class CardBlock {

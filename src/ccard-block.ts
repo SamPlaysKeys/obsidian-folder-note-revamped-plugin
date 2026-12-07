@@ -89,7 +89,7 @@ export class ccardProcessor {
             return null;
         }
 
-        const folderBrief = new FolderBrief(this.app);
+        const folderBrief = new FolderBrief(this.app, folderNote);
 
         // brief options
         if (yaml.briefMax) {
@@ -97,6 +97,16 @@ export class ccardProcessor {
         }
         if (yaml.noteOnly != undefined) {
             folderBrief.noteOnly = yaml.noteOnly;
+        }
+        if (typeof yaml.exclude === 'string') {
+            if (yaml.exclude.length > 0) {
+                folderBrief.exclude = [yaml.exclude];
+            }
+        }
+        else if (Array.isArray(yaml.exclude)) {
+            folderBrief.exclude = yaml.exclude
+                .filter((item) => item != null && String(item).length > 0)
+                .map((item) => String(item));
         }
 
         // cards options

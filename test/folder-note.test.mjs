@@ -62,3 +62,12 @@ test('expandContent replaces every name/path placeholder and adds the live block
 	const out = await fn.expandContent('{{FOLDER_NAME}} {{FOLDER_NAME}} {{FOLDER_PATH}}{{FOLDER_BRIEF_LIVE}}');
 	assert.equal(out, 'Foo Foo A/Foo\n```ccard\ntype: folder_brief_live\n```\n');
 });
+
+test('expandContent links subfolder cards to their folder notes in {{FOLDER_BRIEF}}', async () => {
+	const app = makeApp({ 'Top/Sub/Sub.md': 'sub folder note' });
+	const fn = makeFolderNote(app, 'inside');
+	fn.setByFolderPath('Top');
+	const out = await fn.expandContent('{{FOLDER_BRIEF}}');
+	assert.ok(out.includes("title: 'Sub'"), out);
+	assert.ok(out.includes("link: 'Top/Sub/Sub.md'"), out);
+});

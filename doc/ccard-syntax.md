@@ -82,7 +82,7 @@ type: folder_brief_live
 ​```
 ```
 
-In the preview mode, this code block will be displayed as a card view of folder overview. If contents in the folder are changed, the card items will changed automatically.
+In the preview mode, this code block will be displayed as a card view of folder overview. If contents in the folder are changed, the card items will changed automatically. Subfolder cards link directly to their folder note if one exists (for Inside, Index, and Outside folder note layouts).
 
 There are some keys to control the content of `folder_brief_live`:
 
@@ -137,6 +137,37 @@ The  `folder_brief_live`  tries to generate folder overview for both sub folders
 type: folder_brief_live
 folder: media/video
 noteOnly: true
+​```
+```
+
+#### exclude: pattern | [patterns]
+
+Use **exclude** to hide specific folders or files from `folder_brief_live`. You can pass either a single string or a YAML list of strings. Patterns match item names (or relative paths when a pattern contains `/`) using exact matches or `*` / `?` wildcards:
+
+- `*` matches any sequence of characters (for example `_*` hides `_templates` and `_draft.md`, and `'*.tmp'` hides `.tmp` files and folders)
+- `?` matches any single character (for example `note-?.md`)
+
+In YAML, quote patterns that start with `*` (such as `'*.png'`) so they are not treated as YAML aliases.
+
+Single-string example:
+
+```
+​```ccard
+type: folder_brief_live
+exclude: assets
+​```
+```
+
+Array example:
+
+```
+​```ccard
+type: folder_brief_live
+exclude:
+  - assets
+  - templates
+  - '_*'
+  - '*.tmp'
 ​```
 ```
 
