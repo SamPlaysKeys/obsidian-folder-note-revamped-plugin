@@ -6,6 +6,7 @@
 
 - folder cards in `ccard` blocks (`folder_brief_live`, `{{FOLDER_BRIEF}}`, and "Insert Folder Brief") now link directly to their folder note when one exists across Inside, Index, and Outside layouts; based on an initial proof-of-concept (PoC) PR by [marquiswang](https://github.com/marquiswang) in the original repo, with all production code written independently from scratch including layout support and note existence checks ([#71](https://redirect.github.com/xpgo/obsidian-folder-note-plugin/issues/71), 1.1.0)
 - add an `exclude` option (single string or list, supporting exact matches, relative paths, and `*`/`?` wildcards) to `folder_brief_live` `ccard` blocks to filter out matching folders and files ([#50](https://redirect.github.com/xpgo/obsidian-folder-note-plugin/issues/50), 1.1.0)
+- clicking a linked ccard card no longer opens its note while text is selected, so card text can be selected and copied; the folder-note badge and "+" create button on folder cards now sit on the thumbnail banner (top right) in both cute and strip views instead of over the card; clicking "+" morphs the card in place into a linked card (badge swap plus hover/click) without waiting for a code-block re-render (1.1.0)
 
 ## 1.0.x
 

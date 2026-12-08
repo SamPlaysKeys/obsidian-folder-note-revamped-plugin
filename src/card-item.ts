@@ -196,9 +196,14 @@ export class CardItem {
 
     // whole-card click: open the card's link. Clicks that start on a link
     // inside the card (the title anchor) are left to Obsidian's own link
-    // handling, so the note is not opened twice.
+    // handling, so the note is not opened twice. A text selection on the
+    // page wins over navigation, so card text can be selected and copied.
     async openCardLink(evt: MouseEvent, app: App) {
         if (!this.titleLink) return;
+        if (typeof window !== 'undefined' && typeof window.getSelection === 'function') {
+            const selection = window.getSelection();
+            if (selection && selection.toString().length > 0) return;
+        }
         const target = evt.target as Element | null;
         if (target && typeof target.closest === 'function' && target.closest('a')) return;
         await app.workspace.openLinkText(
@@ -208,12 +213,31 @@ export class CardItem {
     }
 
     // "+" button of an inert folder card: create the folder note (with the
-    // configured template) if it does not exist yet, then open it
-    async createFolderNote(app: App, folderNote?: FolderNote) {
+    // configured template) if it does not exist yet, then open it. When the
+    // card and button elements are passed in, the rendered card is morphed
+    // in place into a linked card (the "+" becomes the "has folder note"
+    // badge, the card gets hover/click behavior) without waiting for a
+    // code-block re-render.
+    async createFolderNote(app: App, folderNote?: FolderNote, cardEl?: HTMLElement, btnEl?: HTMLElement) {
         if (!folderNote || !this.folderPath) return;
         folderNote.setByFolderPath(this.folderPath);
         if (!(await app.vault.adapter.exists(folderNote.notePath))) {
             await folderNote.newFolderNote();
+        }
+        // the card now links to the folder note
+        this.setFolderNotePath(folderNote.notePath);
+        this.setTitleLink(folderNote.notePath);
+        if (btnEl) {
+            // morph the "+" button into the "has folder note" badge
+            const iconEl = createDiv();
+            iconEl.addClasses(['ccard-badge', 'ccard-folder-note-icon']);
+            iconEl.setAttr('title', 'Has folder note');
+            setIcon(iconEl, 'file-text');
+            btnEl.replaceWith(iconEl);
+        }
+        if (cardEl && !cardEl.hasClass('has-link')) {
+            cardEl.addClass('has-link');
+            cardEl.addEventListener('click', (evt) => { void this.openCardLink(evt, app); });
         }
         await app.workspace.openLinkText(folderNote.notePath, '', false, { active: true });
     }
@@ -315,17 +339,19 @@ export class CardItem {
             headEl.addClasses(['thumb-color', 'thumb-color-note']);
             headEl.textContent = 'Note';
         }
-        // top-right badge on folder cards: a note icon when the folder note
-        // exists, a "+" button to create it otherwise
+        // top-right badge on the thumbnail banner (headEl) of folder cards:
+        // a note icon when the folder note exists, a "+" button to create it
+        // otherwise. Keeping it on the banner means it never overlaps the
+        // article text in strip view.
         if (this.cardStyle == CardStyle.Folder && this.folderPath) {
             if (this.folderNotePath) {
-                const iconEl = cardEl.appendChild(createDiv());
+                const iconEl = headEl.appendChild(createDiv());
                 iconEl.addClasses(['ccard-badge', 'ccard-folder-note-icon']);
                 iconEl.setAttr('title', 'Has folder note');
                 setIcon(iconEl, 'file-text');
             }
             else if (folderNote) {
-                const btnEl = cardEl.appendChild(createEl('button'));
+                const btnEl = headEl.appendChild(createEl('button'));
                 btnEl.addClasses(['ccard-badge', 'ccard-create-note']);
                 btnEl.setAttr('title', 'Create folder note');
                 btnEl.setAttr('aria-label', 'Create folder note');
@@ -333,7 +359,7 @@ export class CardItem {
                 btnEl.addEventListener('click', (evt) => {
                     // do not let the card itself react to this click
                     evt.stopPropagation();
-                    void this.createFolderNote(app, folderNote);
+                    void this.createFolderNote(app, folderNote, cardEl, btnEl);
                 });
             }
         }
