@@ -1,5 +1,5 @@
 
-import { App, } from "obsidian";
+import { App, Keymap, } from "obsidian";
 
 // ------------------------------------------------------------
 // Card block
@@ -175,6 +175,25 @@ export class CardItem {
         this.footnote = footnote;
     }
 
+    // a card is clickable when it links somewhere (note cards, and folder
+    // cards whose folder note exists)
+    hasLink() {
+        return !!this.titleLink;
+    }
+
+    // whole-card click: open the card's link. Clicks that start on a link
+    // inside the card (the title anchor) are left to Obsidian's own link
+    // handling, so the note is not opened twice.
+    async openCardLink(evt: MouseEvent, app: App) {
+        if (!this.titleLink) return;
+        const target = evt.target as Element | null;
+        if (target && typeof target.closest === 'function' && target.closest('a')) return;
+        await app.workspace.openLinkText(
+            this.titleLink, '',
+            Keymap.isModEvent(evt) || evt.button === 1,
+            { active: true });
+    }
+
     fromDict(dict: CardDict) {
         if (dict.head !== undefined) {
             this.headText = dict.head;
@@ -224,6 +243,11 @@ export class CardItem {
 
     getBoxElement(app: App, imagePrefix: string) {
         const cardEl = createDiv();
+        // whole-card click for cards that link somewhere
+        if (this.hasLink()) {
+            cardEl.addClass('has-link');
+            cardEl.addEventListener('click', (evt) => { void this.openCardLink(evt, app); });
+        }
         // Heading
         const headEl = cardEl.appendChild(createDiv());
         if (this.headImage) {

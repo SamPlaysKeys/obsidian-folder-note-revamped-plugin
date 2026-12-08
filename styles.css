@@ -50,9 +50,15 @@ div.has-folder-note {
     border-radius: 10px;
 }
 
-.cute-card-view:hover {
-    top: -2px;
-    box-shadow: 0 4px 5px rgba(0, 0, 0, 0.2);
+/* only cards that link somewhere lift on hover and show a pointer;
+   inert cards (e.g. folders without a folder note) stay flat */
+.cute-card-view.has-link {
+    cursor: pointer;
+}
+
+.cute-card-view.has-link:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 12px rgba(0, 0, 0, 0.2);
 }
 
 .cute-card-view article {
@@ -142,6 +148,7 @@ div.has-folder-note {
     -ms-flex-align: stretch;
     align-items: stretch;
     min-height: 8rem;
+    position: relative;
     -webkit-border-radius: 10px;
     border-radius: 10px;
     overflow: hidden;
@@ -156,10 +163,16 @@ div.has-folder-note {
     color: var(--text-normal);
 }
 
-.strip-card-view:hover {
-    -webkit-transform: translate(0px, -2px);
-    -ms-transform: translate(0px, -2px);
-    transform: translate(0px, -2px);
+/* only cards that link somewhere lift on hover and show a pointer;
+   inert cards (e.g. folders without a folder note) stay flat */
+.strip-card-view.has-link {
+    cursor: pointer;
+}
+
+.strip-card-view.has-link:hover {
+    -webkit-transform: translateY(-5px);
+    -ms-transform: translateY(-5px);
+    transform: translateY(-5px);
     -webkit-box-shadow: 0 15px 45px -10px rgba(10, 16, 34, 0.2);
     box-shadow: 0 15px 45px -10px rgba(10, 16, 34, 0.2);
 }

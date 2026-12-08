@@ -28,7 +28,11 @@ export class TFolder extends TAbstractFile {
 	}
 }
 
-const stubs = { TAbstractFile, TFile, TFolder, Plugin: class {}, PluginSettingTab: class {} };
+const stubs = {
+	TAbstractFile, TFile, TFolder, Plugin: class {}, PluginSettingTab: class {},
+	// like Obsidian on any platform: Ctrl (Windows/Linux) or Cmd (macOS) counts as the mod key
+	Keymap: { isModEvent: (evt) => !!(evt && (evt.ctrlKey || evt.metaKey)) },
+};
 const obsidianStub = new Proxy(stubs, {
 	get: (target, prop) => {
 		if (prop === '__esModule') return false;
@@ -77,6 +81,8 @@ export function makeApp(files = {}, folders = []) {
 	const parentOf = (path) => (path.includes('/') ? path.substring(0, path.lastIndexOf('/')) : '/');
 	const handlers = { rename: [] };
 	const pending = [];
+	// every openLinkText call is recorded here, for assertions
+	const openedLinks = [];
 
 	// Moves a file or folder and its descendants. Like Obsidian, it then fires one `rename`
 	// event for the item itself and one for each descendant (with the descendant's old path),
@@ -139,6 +145,12 @@ export function makeApp(files = {}, folders = []) {
 			},
 		},
 		fileManager: { renameFile: async (file, newPath) => move(file, newPath) },
+		workspace: {
+			openLinkText: async (linktext, sourcePath, newLeaf, openViewState) => {
+				openedLinks.push({ linktext, sourcePath, newLeaf, openViewState });
+			},
+		},
+		openedLinks,
 		// vault paths of everything that exists, for assertions
 		paths: () => [...byPath.keys()].filter((path) => path !== '/').sort(),
 		// runs the captured timers and waits for all rename handlers, until nothing is left
