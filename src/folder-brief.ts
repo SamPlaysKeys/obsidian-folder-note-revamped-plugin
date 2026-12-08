@@ -111,12 +111,14 @@ export class FolderBrief {
         // title
         const subFolderName = subFolderPath.split('/').pop();
         const card = new CardItem(subFolderName, CardStyle.Folder);
+        card.setFolderPath(subFolderPath);
 
         // link to the folder's note if one exists
         if (this.folderNote) {
             const notePath = this.folderNote.getFolderNotePath(subFolderPath)[0];
             if (notePath && this.app.vault.getAbstractFileByPath(notePath) instanceof TFile) {
                 card.setTitleLink(notePath);
+                card.setFolderNotePath(notePath);
             }
         }
 

@@ -137,6 +137,25 @@ test('folder card links: Index layout links folder cards when <folder>/<indexBas
 	assert.equal(folderCards[1].titleLink, 'Top/WithIndex/_about_.md');
 });
 
+test('folder cards carry the folder path, and the folder note path when the note exists', async () => {
+	const app = makeApp({
+		'Top/Top.md': 'top',
+		'Top/WithNote/WithNote.md': 'sub folder note',
+		'Top/NoNote/Child.md': 'child',
+	});
+	const fb = new FolderBrief(app, makeFolderNote(app, 'inside'));
+	const cards = await fb.makeBriefCards('Top', 'Top/Top.md');
+	const byTitle = Object.fromEntries(
+		cards.cards.filter((c) => c.cardStyle === CardStyle.Folder).map((c) => [c.title, c]),
+	);
+	assert.equal(byTitle['WithNote'].folderPath, 'Top/WithNote');
+	assert.equal(byTitle['WithNote'].folderNotePath, 'Top/WithNote/WithNote.md');
+	assert.equal(byTitle['WithNote'].hasLink(), true);
+	assert.equal(byTitle['NoNote'].folderPath, 'Top/NoNote');
+	assert.equal(byTitle['NoNote'].folderNotePath, undefined);
+	assert.equal(byTitle['NoNote'].hasLink(), false);
+});
+
 test('folder card links: Outside layout sets titleLink in makeFolderCard and avoids duplicates in makeBriefCards', async () => {
 	const app = makeApp({
 		'Top.md': 'top',

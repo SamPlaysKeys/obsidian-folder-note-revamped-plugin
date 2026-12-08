@@ -28,7 +28,7 @@ export class ccardProcessor {
 
             // for different types
             if (yaml.type == 'static') {
-                const docEl = await this.docElemStatic(yaml);
+                const docEl = await this.docElemStatic(yaml, folderNote);
                 if (docEl) {
                     el.appendChild(docEl);
                 }
@@ -49,11 +49,11 @@ export class ccardProcessor {
     }
 
     // static
-    async docElemStatic(yaml: CardBlockYaml) {
+    async docElemStatic(yaml: CardBlockYaml, folderNote?: FolderNote) {
         if (yaml.items && (yaml.items instanceof Array)) {
             const cardBlock = new CardBlock();
             cardBlock.fromYamlCards(yaml);
-            const cardsElem = cardBlock.getDocElement(this.app);
+            const cardsElem = cardBlock.getDocElement(this.app, folderNote);
             return cardsElem;
         }
         return null;
@@ -114,7 +114,7 @@ export class ccardProcessor {
         briefCards.fromYamlOptions(yaml);
         
         // generate el
-        const ccardElem = briefCards.getDocElement(this.app);
+        const ccardElem = briefCards.getDocElement(this.app, folderNote);
         return ccardElem;
     }
 }

@@ -32,6 +32,7 @@ const stubs = {
 	TAbstractFile, TFile, TFolder, Plugin: class {}, PluginSettingTab: class {},
 	// like Obsidian on any platform: Ctrl (Windows/Linux) or Cmd (macOS) counts as the mod key
 	Keymap: { isModEvent: (evt) => !!(evt && (evt.ctrlKey || evt.metaKey)) },
+	setIcon: () => {},
 };
 const obsidianStub = new Proxy(stubs, {
 	get: (target, prop) => {
@@ -141,6 +142,13 @@ export function makeApp(files = {}, folders = []) {
 					const file = byPath.get(oldPath);
 					if (!file) throw new Error('ENOENT: ' + oldPath);
 					move(file, newPath);
+				},
+				write: async (path, content) => {
+					if (byPath.has(path)) throw new Error('File already exists: ' + path);
+					const file = new TFile(path);
+					byPath.set(path, file);
+					contents.set(path, content);
+					ensureFolder(parentOf(path)).children.push(file);
 				},
 			},
 		},

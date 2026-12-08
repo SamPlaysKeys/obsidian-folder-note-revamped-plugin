@@ -1,5 +1,6 @@
 
-import { App, Keymap, } from "obsidian";
+import { App, Keymap, setIcon, } from "obsidian";
+import type { FolderNote } from './folder-note';
 
 // ------------------------------------------------------------
 // Card block
@@ -57,12 +58,12 @@ export class CardBlock {
         return this.cards.length;
     }
 
-    getDocElement(app: App) {
+    getDocElement(app: App, folderNote?: FolderNote) {
         const cardDiv = createDiv();
         if (this.style == 'strip') {
             cardDiv.addClass('strip-card-band');
             for (const card of this.cards) {
-                const cardEl = card.getBoxElement(app, this.imagePrefix);
+                const cardEl = card.getBoxElement(app, this.imagePrefix, folderNote);
                 cardEl.addClass('strip-card-view');
                 cardDiv.appendChild(cardEl);
             }
@@ -70,7 +71,7 @@ export class CardBlock {
         else { // default: this.style == 'card'
             cardDiv.addClass('cute-card-band');
             for (const card of this.cards) {
-                const cardEl = card.getBoxElement(app, this.imagePrefix);
+                const cardEl = card.getBoxElement(app, this.imagePrefix, folderNote);
                 cardEl.addClass('cute-card-view');
                 cardDiv.appendChild(cardEl);
             }
@@ -144,6 +145,10 @@ export class CardItem {
     titleLink: string;
     abstract: string;
     footnote: string;
+    // set on folder cards: the folder the card stands for, and its folder
+    // note path when that note exists
+    folderPath: string;
+    folderNotePath: string;
 
     constructor(title: string, style: CardStyle) {
         this.title = title;
@@ -175,6 +180,14 @@ export class CardItem {
         this.footnote = footnote;
     }
 
+    setFolderPath(folderPath: string) {
+        this.folderPath = folderPath;
+    }
+
+    setFolderNotePath(notePath: string) {
+        this.folderNotePath = notePath;
+    }
+
     // a card is clickable when it links somewhere (note cards, and folder
     // cards whose folder note exists)
     hasLink() {
@@ -192,6 +205,17 @@ export class CardItem {
             this.titleLink, '',
             Keymap.isModEvent(evt) || evt.button === 1,
             { active: true });
+    }
+
+    // "+" button of an inert folder card: create the folder note (with the
+    // configured template) if it does not exist yet, then open it
+    async createFolderNote(app: App, folderNote?: FolderNote) {
+        if (!folderNote || !this.folderPath) return;
+        folderNote.setByFolderPath(this.folderPath);
+        if (!(await app.vault.adapter.exists(folderNote.notePath))) {
+            await folderNote.newFolderNote();
+        }
+        await app.workspace.openLinkText(folderNote.notePath, '', false, { active: true });
     }
 
     fromDict(dict: CardDict) {
@@ -241,7 +265,7 @@ export class CardItem {
         return yamlStr;
     }
 
-    getBoxElement(app: App, imagePrefix: string) {
+    getBoxElement(app: App, imagePrefix: string, folderNote?: FolderNote) {
         const cardEl = createDiv();
         // whole-card click for cards that link somewhere
         if (this.hasLink()) {
@@ -290,6 +314,28 @@ export class CardItem {
         else if (this.cardStyle == CardStyle.Note) {
             headEl.addClasses(['thumb-color', 'thumb-color-note']);
             headEl.textContent = 'Note';
+        }
+        // top-right badge on folder cards: a note icon when the folder note
+        // exists, a "+" button to create it otherwise
+        if (this.cardStyle == CardStyle.Folder && this.folderPath) {
+            if (this.folderNotePath) {
+                const iconEl = cardEl.appendChild(createDiv());
+                iconEl.addClasses(['ccard-badge', 'ccard-folder-note-icon']);
+                iconEl.setAttr('title', 'Has folder note');
+                setIcon(iconEl, 'file-text');
+            }
+            else if (folderNote) {
+                const btnEl = cardEl.appendChild(createEl('button'));
+                btnEl.addClasses(['ccard-badge', 'ccard-create-note']);
+                btnEl.setAttr('title', 'Create folder note');
+                btnEl.setAttr('aria-label', 'Create folder note');
+                setIcon(btnEl, 'plus');
+                btnEl.addEventListener('click', (evt) => {
+                    // do not let the card itself react to this click
+                    evt.stopPropagation();
+                    void this.createFolderNote(app, folderNote);
+                });
+            }
         }
         // article
         const articleEl = cardEl.appendChild(createEl('article'));
