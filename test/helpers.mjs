@@ -32,7 +32,7 @@ const stubs = {
 	TAbstractFile, TFile, TFolder, Plugin: class {}, PluginSettingTab: class {},
 	// like Obsidian on any platform: Ctrl (Windows/Linux) or Cmd (macOS) counts as the mod key
 	Keymap: { isModEvent: (evt) => !!(evt && (evt.ctrlKey || evt.metaKey)) },
-	setIcon: () => {},
+	setIcon: (el, icon) => { if (el && typeof el === 'object') el.icon = icon; },
 };
 const obsidianStub = new Proxy(stubs, {
 	get: (target, prop) => {

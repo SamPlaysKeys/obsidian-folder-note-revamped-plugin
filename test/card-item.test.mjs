@@ -185,6 +185,7 @@ test('getBoxElement puts the folder-note badge on the thumbnail banner, not on t
 	assert.ok(badge, 'badge is inside the banner');
 	assert.ok(badge.hasClass('ccard-folder-note-icon'));
 	assert.equal(badge.attrs.title, 'Has folder note');
+	assert.equal(badge.icon, 'file-text');
 	assert.ok(!cardEl.children.some((el) => el.hasClass('ccard-badge')), 'no badge directly on the card');
 	assert.ok(cardEl.children.some((el) => el.tagName === 'ARTICLE'), 'article is still on the card');
 });
@@ -201,6 +202,7 @@ test('getBoxElement puts the create-note "+" button on the thumbnail banner of i
 	assert.ok(btnEl, 'plus button is inside the banner');
 	assert.equal(btnEl.tagName, 'BUTTON');
 	assert.equal(btnEl.attrs.title, 'Create folder note');
+	assert.equal(btnEl.icon, 'sparkles');
 	assert.ok(!cardEl.children.some((el) => el.hasClass('ccard-badge')), 'no badge directly on the card');
 	assert.equal(cardEl.hasClass('has-link'), false);
 	assert.equal((cardEl.listeners.click || []).length, 0, 'inert card has no click handler');
@@ -217,6 +219,7 @@ test('clicking "+" morphs the card in place: badge swap, has-link, card click op
 	const headEl = cardEl.children[0];
 	const btnEl = headEl.children.find((el) => el.hasClass('ccard-create-note'));
 	assert.ok(btnEl);
+	assert.equal(btnEl.icon, 'sparkles');
 
 	btnEl.dispatchClick();
 	await flush();
@@ -238,6 +241,7 @@ test('clicking "+" morphs the card in place: badge swap, has-link, card click op
 	assert.ok(badge);
 	assert.ok(badge.hasClass('ccard-folder-note-icon'));
 	assert.equal(badge.attrs.title, 'Has folder note');
+	assert.equal(badge.icon, 'file-text');
 
 	// the card is now hover-elevated and clickable without a re-render
 	assert.ok(cardEl.hasClass('has-link'));

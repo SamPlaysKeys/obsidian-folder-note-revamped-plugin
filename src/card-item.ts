@@ -355,7 +355,7 @@ export class CardItem {
                 btnEl.addClasses(['ccard-badge', 'ccard-create-note']);
                 btnEl.setAttr('title', 'Create folder note');
                 btnEl.setAttr('aria-label', 'Create folder note');
-                setIcon(btnEl, 'plus');
+                setIcon(btnEl, 'sparkles');
                 btnEl.addEventListener('click', (evt) => {
                     // do not let the card itself react to this click
                     evt.stopPropagation();

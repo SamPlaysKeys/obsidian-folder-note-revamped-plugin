@@ -4,9 +4,22 @@
 
 ## 1.1.x
 
-- folder cards in `ccard` blocks (`folder_brief_live`, `{{FOLDER_BRIEF}}`, and "Insert Folder Brief") now link directly to their folder note when one exists across Inside, Index, and Outside layouts; based on an initial proof-of-concept (PoC) PR by [marquiswang](https://github.com/marquiswang) in the original repo, with all production code written independently from scratch including layout support and note existence checks ([#71](https://redirect.github.com/xpgo/obsidian-folder-note-plugin/issues/71), 1.1.0)
-- add an `exclude` option (single string or list, supporting exact matches, relative paths, and `*`/`?` wildcards) to `folder_brief_live` `ccard` blocks to filter out matching folders and files ([#50](https://redirect.github.com/xpgo/obsidian-folder-note-plugin/issues/50), 1.1.0)
-- clicking a linked ccard card no longer opens its note while text is selected, so card text can be selected and copied; the folder-note badge and "+" create button on folder cards now sit on the thumbnail banner (top right) in both cute and strip views instead of over the card; clicking "+" morphs the card in place into a linked card (badge swap plus hover/click) without waiting for a code-block re-render (1.1.0)
+<!-- release-notes:1.1.0 -->
+> **What's New in v1.1.0 — First Net-New Feature Release:** Previous `1.0.x` updates focused on reviving the plugin, modernizing the codebase for current Obsidian, and squashing long-standing bugs. **Version 1.1.0 marks our first major wave of net-new feature enhancements and workflow upgrades** built specifically for Folder Note Revamped.
+
+### Interactive Folder Note Creation & Linking in `ccard`
+
+Folder cards inside `ccard` blocks are now interactive: linked folders show a folder-note badge and open on click, while unlinked folders give you a one-click quick-create `sparkles` button right on the card banner to create and attach a folder note on the spot—no file explorer hunting required.
+
+| 1. Quick-create button (sparkles) | 2. Hover tooltip | 3. Instant in-place morph |
+| :---: | :---: | :---: |
+| ![Unlinked folder card with quick-create sparkles button](https://raw.githubusercontent.com/SamPlaysKeys/obsidian-folder-note-revamped-plugin/main/image/ccard-create-note-button.png) | ![Hovering the quick-create sparkles button shows the 'Create folder note' tooltip](https://raw.githubusercontent.com/SamPlaysKeys/obsidian-folder-note-revamped-plugin/main/image/ccard-create-note-hover.png) | ![Folder card morphs in place into a linked card with the folder-note badge](https://raw.githubusercontent.com/SamPlaysKeys/obsidian-folder-note-revamped-plugin/main/image/ccard-create-note-morphed.png) |
+| Unlinked folder cards show a quick-create `sparkles` button in the top-right corner of the banner. | Hovering the `sparkles` button previews the **Create folder note** action. | Clicking the `sparkles` button creates the folder note (using your configured layout & template) and immediately morphs the card into a linked card with the folder-note badge. |
+<!-- /release-notes:1.1.0 -->
+
+- **Clickable linked `ccard` cards:** folder cards in `ccard` blocks (`folder_brief_live`, `{{FOLDER_BRIEF}}`, and "Insert Folder Brief") now link directly to their folder note when one exists across Inside, Index, and Outside layouts (avoiding duplicate cards in Outside mode); clicking anywhere on a linked card opens the note (with `Ctrl`/`Cmd` or middle-click opening in a new tab), hover lift applies only to linked cards, and clicks are ignored while text is selected so card text can still be copied; folder linking was inspired by an initial proof-of-concept (PoC) PR by [marquiswang](https://github.com/marquiswang) in the original repo, with all production code written independently from scratch including layout support and note existence checks ([#71](https://redirect.github.com/xpgo/obsidian-folder-note-plugin/issues/71), 1.1.0)
+- **Quick-create folder notes from `ccard`:** folder cards display a folder-note badge when linked or a quick-create `sparkles` button when unlinked in the top-right corner of the thumbnail banner (in both `cute` and `strip` views); clicking the `sparkles` button creates and opens the folder note using your configured template and morphs the card in place into a linked card without waiting for a code-block re-render (1.1.0)
+- **Exclude filter for `folder_brief_live`:** add an `exclude` option (single string or list, supporting exact matches, relative paths, and `*`/`?` wildcards) to `folder_brief_live` `ccard` blocks to filter out matching folders and files ([#50](https://redirect.github.com/xpgo/obsidian-folder-note-plugin/issues/50), 1.1.0)
 
 ## 1.0.x
 
