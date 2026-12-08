@@ -82,7 +82,7 @@ type: folder_brief_live
 ​```
 ```
 
-In the preview mode, this code block will be displayed as a card view of folder overview. If contents in the folder are changed, the card items will changed automatically. Subfolder cards link directly to their folder note if one exists (for Inside, Index, and Outside folder note layouts), showing a folder-note badge (`file-text` icon) in the top-right corner of the card banner and opening the note on click (`Ctrl`/`Cmd` or middle-click opens in a new tab). Subfolder cards without a folder note display a quick-create `sparkles` button in the top-right corner of the banner (in both `card` and `strip` styles); clicking it creates and opens the folder note using your configured layout and template, and morphs the card in place into a linked card with the folder-note badge.
+In the preview mode, this code block will be displayed as a card view of folder overview. If contents in the folder are changed, the card items will changed automatically. Subfolder cards link directly to their folder note if one exists (for Inside, Index, and Outside folder note layouts), showing a folder-note badge (`file-text` icon) in the top-right corner of the card banner and opening the note on click (`Ctrl`/`Cmd` opens in a new tab). Subfolder cards without a folder note display a quick-create `sparkles` button in the top-right corner of the banner (in both `card` and `strip` styles); clicking it creates and opens the folder note using your configured layout and template, and morphs the card in place into a linked card with the folder-note badge.
 
 There are some keys to control the content of `folder_brief_live`:
 
