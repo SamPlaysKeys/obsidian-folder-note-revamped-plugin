@@ -76,7 +76,7 @@ export default class FolderNotePlugin extends Plugin {
                     const activeFile = this.app.workspace.getActiveFile();
                     if (activeFile) {
                         // generate brief
-                        const folderBrief = new FolderBrief(this.app);
+                        const folderBrief = new FolderBrief(this.app, this.folderNote);
                         const folderPath = await this.folderNote.getNoteFolderBriefPath(activeFile.path);
                         const briefCards = await folderBrief.makeBriefCards(folderPath, activeFile.path);
                         editor.replaceSelection(briefCards.getYamlCode(), "end");

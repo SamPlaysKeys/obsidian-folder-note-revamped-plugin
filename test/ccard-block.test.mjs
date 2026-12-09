@@ -10,13 +10,13 @@ CardBlock.prototype.getDocElement = function () {
 	return { yaml: this.getYamlCode() };
 };
 
-async function run(source, sourcePath, app = makeApp({ 'Top/Top.md': 'x', 'Top/Alpha.md': 'a', 'Root.md': 'r' }, ['Empty'])) {
+async function run(source, sourcePath, app = makeApp({ 'Top/Top.md': 'x', 'Top/Alpha.md': 'a', 'Root.md': 'r' }, ['Empty']), folderNote = makeFolderNote(app)) {
 	const warnings = [];
 	const originalWarn = console.warn;
 	console.warn = (...args) => warnings.push(args.join(' '));
 	try {
 		const el = { children: [], appendChild(child) { this.children.push(child); } };
-		await new ccardProcessor(app).run(source, el, { sourcePath }, makeFolderNote(app));
+		await new ccardProcessor(app).run(source, el, { sourcePath }, folderNote);
 		return { el, warnings };
 	} finally {
 		console.warn = originalWarn;
@@ -66,4 +66,30 @@ test('an unknown type renders nothing and warns', async () => {
 	assert.equal(el.children.length, 0);
 	assert.equal(warnings.length, 1);
 	assert.ok(warnings[0].includes('nonsense'));
+});
+
+test('folder_brief_live supports exclude as a single string, array, or empty', async () => {
+	const app = makeApp({
+		'Top/Top.md': 'top',
+		'Top/Keep.md': 'keep',
+		'Top/_draft.md': 'draft',
+		'Top/assets/a.md': 'a',
+		'Top/Sub/Sub.md': 'sub note',
+		'Top/cache.tmp/t.md': 't',
+	});
+
+	const single = await run('type: folder_brief_live\nexclude: assets', 'Top/Top.md', app);
+	assert.equal(single.warnings.length, 0);
+	assert.ok(!single.el.children[0].yaml.includes("title: 'assets'"), single.el.children[0].yaml);
+	assert.ok(single.el.children[0].yaml.includes("title: 'Sub'"), single.el.children[0].yaml);
+	assert.ok(single.el.children[0].yaml.includes("link: 'Top/Sub/Sub.md'"), single.el.children[0].yaml);
+
+	const list = await run("type: folder_brief_live\nexclude: ['assets', '_*', '*.tmp']", 'Top/Top.md', app);
+	const listYaml = list.el.children[0].yaml;
+	assert.ok(!listYaml.includes('assets') && !listYaml.includes('_draft') && !listYaml.includes('cache.tmp'), listYaml);
+	assert.ok(listYaml.includes("title: 'Sub'") && listYaml.includes("title: 'Keep'"), listYaml);
+
+	const empty = await run('type: folder_brief_live\nexclude:', 'Top/Top.md', app);
+	const emptyYaml = empty.el.children[0].yaml;
+	assert.ok(emptyYaml.includes("title: 'assets'") && emptyYaml.includes("title: '_draft'"), emptyYaml);
 });
