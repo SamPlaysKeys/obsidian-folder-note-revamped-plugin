@@ -327,7 +327,6 @@ export class CardItem {
         // Heading
         const headEl = cardEl.appendChild(createDiv());
         if (this.headImage) {
-            this.cardStyle = CardStyle.Image;
             if (this.headImage.startsWith("#")) {
                 // color
                 headEl.addClass('thumb-color');
