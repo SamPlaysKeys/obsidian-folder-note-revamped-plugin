@@ -8,6 +8,10 @@ import type { FolderNote } from './folder-note';
 
 export enum CardStyle {
     Folder, Note, Image,
+    Base,      // .base  — Obsidian Bases
+    Canvas,    // .canvas — JSON Canvas
+    Pdf,       // .pdf
+    File,      // everything else: images, audio, archives, unknown extensions
 }
 
 // One card as written in a ccard block (all keys are optional user input)
@@ -251,6 +255,18 @@ export class CardItem {
             else if (this.headText == 'Note') {
                 this.cardStyle = CardStyle.Note;
             }
+            else if (this.headText == 'Base') {
+                this.cardStyle = CardStyle.Base;
+            }
+            else if (this.headText == 'Canvas') {
+                this.cardStyle = CardStyle.Canvas;
+            }
+            else if (this.headText.toLowerCase() == 'pdf') {
+                this.cardStyle = CardStyle.Pdf;
+            }
+            else if (this.headText == 'File') {
+                this.cardStyle = CardStyle.File;
+            }
         }
         if (dict.image !== undefined) this.headImage = dict.image;
         if (dict.link !== undefined) this.titleLink = dict.link;
@@ -280,6 +296,18 @@ export class CardItem {
             }
             else if (this.cardStyle == CardStyle.Note) {
                 yamlStr += `,\n${prefix}head: 'Note'`;
+            }
+            else if (this.cardStyle == CardStyle.Base) {
+                yamlStr += `,\n${prefix}head: 'Base'`;
+            }
+            else if (this.cardStyle == CardStyle.Canvas) {
+                yamlStr += `,\n${prefix}head: 'Canvas'`;
+            }
+            else if (this.cardStyle == CardStyle.Pdf) {
+                yamlStr += `,\n${prefix}head: 'PDF'`;
+            }
+            else if (this.cardStyle == CardStyle.File) {
+                yamlStr += `,\n${prefix}head: 'File'`;
             }
             else {
                 yamlStr += `,\n${prefix}head: 'Card'`;
@@ -338,6 +366,22 @@ export class CardItem {
         else if (this.cardStyle == CardStyle.Note) {
             headEl.addClasses(['thumb-color', 'thumb-color-note']);
             headEl.textContent = 'Note';
+        }
+        else if (this.cardStyle == CardStyle.Base) {
+            headEl.addClasses(['thumb-color', 'thumb-color-base']);
+            headEl.textContent = this.headText || 'Base';
+        }
+        else if (this.cardStyle == CardStyle.Canvas) {
+            headEl.addClasses(['thumb-color', 'thumb-color-canvas']);
+            headEl.textContent = this.headText || 'Canvas';
+        }
+        else if (this.cardStyle == CardStyle.Pdf) {
+            headEl.addClasses(['thumb-color', 'thumb-color-pdf']);
+            headEl.textContent = this.headText || 'PDF';
+        }
+        else if (this.cardStyle == CardStyle.File) {
+            headEl.addClasses(['thumb-color', 'thumb-color-file']);
+            headEl.textContent = this.headText || 'File';
         }
         // top-right badge on the thumbnail banner (headEl) of folder cards:
         // a note icon when the folder note exists, a "+" button to create it

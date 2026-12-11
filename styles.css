@@ -121,6 +121,22 @@ div.has-folder-note {
     background-color: salmon;
 }
 
+.cute-card-view .thumb-color-base {
+    background-color: mediumseagreen;
+}
+
+.cute-card-view .thumb-color-canvas {
+    background-color: cornflowerblue;
+}
+
+.cute-card-view .thumb-color-pdf {
+    background-color: indianred;
+}
+
+.cute-card-view .thumb-color-file {
+    background-color: dimgray;
+}
+
 
 
 /*---------------------------------------------
@@ -215,6 +231,22 @@ div.has-folder-note {
 
 .strip-card-view .thumb-color-note {
     background-color: salmon;
+}
+
+.strip-card-view .thumb-color-base {
+    background-color: mediumseagreen;
+}
+
+.strip-card-view .thumb-color-canvas {
+    background-color: cornflowerblue;
+}
+
+.strip-card-view .thumb-color-pdf {
+    background-color: indianred;
+}
+
+.strip-card-view .thumb-color-file {
+    background-color: dimgray;
 }
 
 .strip-card-view article {
