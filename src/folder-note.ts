@@ -17,6 +17,7 @@ export class FolderNote {
     indexBase: string;
     initContent: string;
     hideNoteFile: boolean;
+    includeNonNoteFiles: boolean;
     // local vars
     folderPath: string;
     notePath: string;
@@ -32,6 +33,7 @@ export class FolderNote {
         this.app = app;
         this.setMethod(methodStr, indexBase);
         this.emptyPath();
+        this.includeNonNoteFiles = false;
     }
 
     // set the method
@@ -271,7 +273,7 @@ export class FolderNote {
             .replace(/{{FOLDER_PATH}}/g, () => this.folderPath)
         // keyword: {{FOLDER_BRIEF}}
         if (content.contains('{{FOLDER_BRIEF}}')) {
-            const folderBrief = new FolderBrief(this.app, this);
+            const folderBrief = new FolderBrief(this.app, this, { includeNonNoteFiles: this.includeNonNoteFiles });
             const briefCards = await folderBrief.makeBriefCards(this.folderPath, this.notePath);
             content = content.replace('{{FOLDER_BRIEF}}', () => briefCards.getYamlCode());
         }

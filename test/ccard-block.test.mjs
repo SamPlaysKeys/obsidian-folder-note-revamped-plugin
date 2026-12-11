@@ -93,3 +93,35 @@ test('folder_brief_live supports exclude as a single string, array, or empty', a
 	const emptyYaml = empty.el.children[0].yaml;
 	assert.ok(emptyYaml.includes("title: 'assets'") && emptyYaml.includes("title: '_draft'"), emptyYaml);
 });
+
+test('ccardProcessor honors includeNonNoteFiles setting and YAML override', async () => {
+	const app = makeApp({
+		'Top/Top.md': 'top',
+		'Top/Doc.pdf': 'pdf content',
+		'Top/Photo.jpg': 'jpg content',
+	});
+	const folderNote = makeFolderNote(app);
+
+	// Default/false processor: no attachments
+	const elOff = { children: [], appendChild(child) { this.children.push(child); } };
+	await new ccardProcessor(app, false).run('type: folder_brief_live', elOff, { sourcePath: 'Top/Top.md' }, folderNote);
+	assert.equal(elOff.children.length, 1);
+	assert.equal(elOff.children[0].yaml, '', 'no cards rendered when setting is false');
+
+	// True processor: attachments appear
+	const elOn = { children: [], appendChild(child) { this.children.push(child); } };
+	await new ccardProcessor(app, true).run('type: folder_brief_live', elOn, { sourcePath: 'Top/Top.md' }, folderNote);
+	assert.equal(elOn.children.length, 1);
+	const yamlOn = elOn.children[0].yaml;
+	assert.ok(yamlOn.includes("title: 'Doc'"));
+	assert.ok(yamlOn.includes("head: 'PDF'"));
+	assert.ok(yamlOn.includes("title: 'Photo'"));
+	assert.ok(yamlOn.includes("head: 'File'"));
+
+	// False processor with YAML override includeNonNoteFiles: true
+	const elOverride = { children: [], appendChild(child) { this.children.push(child); } };
+	await new ccardProcessor(app, false).run('type: folder_brief_live\nincludeNonNoteFiles: true', elOverride, { sourcePath: 'Top/Top.md' }, folderNote);
+	assert.equal(elOverride.children.length, 1);
+	assert.ok(elOverride.children[0].yaml.includes("title: 'Doc'"));
+	assert.ok(elOverride.children[0].yaml.includes("title: 'Photo'"));
+});

@@ -35,6 +35,7 @@ export interface CardBlockYaml {
     briefMax?: number;
     noteOnly?: boolean;
     exclude?: string | string[];
+    includeNonNoteFiles?: boolean;
 }
 
 export class CardBlock {

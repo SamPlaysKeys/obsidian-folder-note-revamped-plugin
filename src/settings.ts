@@ -19,6 +19,7 @@ export interface FolderNotePluginSettings {
     folderNoteAutoRename: boolean;
     folderDelete2Note: boolean;
     folderNoteStrInit: string;
+    includeNonNoteFiles: boolean;
 }
 
 export const FOLDER_NOTE_DEFAULT_SETTINGS: FolderNotePluginSettings = {
@@ -28,7 +29,8 @@ export const FOLDER_NOTE_DEFAULT_SETTINGS: FolderNotePluginSettings = {
     folderNoteKey: 'ctrl',
     folderNoteAutoRename: true,
     folderDelete2Note: false,
-    folderNoteStrInit: '# {{FOLDER_NAME}} Overview\n {{FOLDER_BRIEF_LIVE}} \n'
+    folderNoteStrInit: '# {{FOLDER_NAME}} Overview\n {{FOLDER_BRIEF_LIVE}} \n',
+    includeNonNoteFiles: false,
 }
 
 // ------------------------------------------------------------
@@ -115,6 +117,17 @@ export class FolderNoteSettingTab extends PluginSettingTab {
                 toggle.setValue(this.plugin.settings.folderNoteHide);
                 toggle.onChange(async (value) => {
                     this.plugin.settings.folderNoteHide = value;
+                    await this.plugin.saveSettings();
+                });
+            });
+
+        new Setting(containerEl)
+            .setName('Include non-note files')
+            .setDesc('Include supported attachment files (PDFs, images, audio, video, documents, archives) in folder briefs. Bases and Canvas always appear regardless of this setting.')
+            .addToggle((toggle) => {
+                toggle.setValue(this.plugin.settings.includeNonNoteFiles);
+                toggle.onChange(async (value) => {
+                    this.plugin.settings.includeNonNoteFiles = value;
                     await this.plugin.saveSettings();
                 });
             });

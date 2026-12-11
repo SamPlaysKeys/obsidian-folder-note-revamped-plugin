@@ -293,3 +293,123 @@ test('makeBaseCard and makeCanvasCard are stat-only (never call cachedRead or re
 	assert.equal(canvasCard.title, 'board');
 	assert.equal(canvasCard.cardStyle, CardStyle.Canvas);
 });
+
+test('Package C: setting OFF yields NO attachment cards; Base/Canvas cards still appear', async () => {
+	const app = makeApp({
+		'Top/Top.md': 'folder note',
+		'Top/Doc.pdf': 'pdf binary',
+		'Top/Pic.png': 'png binary',
+		'Top/Data.json': '{"k": 1}',
+		'Top/B.base': 'base data',
+		'Top/C.canvas': '{"nodes":[]}',
+	});
+	const fb = new FolderBrief(app, undefined, { includeNonNoteFiles: false });
+	assert.equal(fb.includeNonNoteFiles, false);
+	const cards = (await fb.makeBriefCards('Top', 'Top/Top.md')).cards;
+	assert.equal(cards.length, 2, 'Doc.pdf, Pic.png, Data.json must NOT yield cards when setting is OFF');
+	assert.deepEqual(
+		cards.map((c) => ({ title: c.title, style: c.cardStyle })),
+		[
+			{ title: 'B', style: CardStyle.Base },
+			{ title: 'C', style: CardStyle.Canvas },
+		]
+	);
+});
+
+test('Package C: setting ON yields Pdf and File cards, preserves Base/Canvas, uses basenames and title links', async () => {
+	const app = makeApp({
+		'Top/Top.md': 'folder note',
+		'Top/Doc.pdf': 'pdf binary',
+		'Top/Pic.png': 'png binary',
+		'Top/Data.json': '{"k": 1}',
+		'Top/B.base': 'base data',
+		'Top/C.canvas': '{"nodes":[]}',
+	});
+	const fb = new FolderBrief(app, undefined, { includeNonNoteFiles: true });
+	assert.equal(fb.includeNonNoteFiles, true);
+	const cards = (await fb.makeBriefCards('Top', 'Top/Top.md')).cards;
+	assert.equal(cards.length, 5);
+
+	const pdfCard = cards.find((c) => c.title === 'Doc');
+	assert.ok(pdfCard);
+	assert.equal(pdfCard.cardStyle, CardStyle.Pdf);
+	assert.equal(pdfCard.titleLink, 'Top/Doc.pdf');
+	assert.equal(pdfCard.headImage, undefined, 'no headImage on attachment card');
+
+	const picCard = cards.find((c) => c.title === 'Pic');
+	assert.ok(picCard);
+	assert.equal(picCard.cardStyle, CardStyle.File);
+	assert.equal(picCard.titleLink, 'Top/Pic.png');
+	assert.equal(picCard.headImage, undefined);
+
+	const jsonCard = cards.find((c) => c.title === 'Data');
+	assert.ok(jsonCard);
+	assert.equal(jsonCard.cardStyle, CardStyle.File);
+	assert.equal(jsonCard.titleLink, 'Top/Data.json');
+	assert.equal(jsonCard.headImage, undefined);
+
+	assert.ok(cards.find((c) => c.title === 'B' && c.cardStyle === CardStyle.Base));
+	assert.ok(cards.find((c) => c.title === 'C' && c.cardStyle === CardStyle.Canvas));
+});
+
+test('Package C: whitelist is closed; unknown extensions yield NO card even with setting ON', async () => {
+	const app = makeApp({
+		'Top/Top.md': 'folder note',
+		'Top/script.sh': '#!/bin/sh',
+		'Top/.env': 'SECRET=1',
+		'Top/secret.pem': '-----BEGIN RSA PRIVATE KEY-----',
+		'Top/binary.exe': 'MZ',
+	});
+	const fb = new FolderBrief(app, undefined, { includeNonNoteFiles: true });
+	const cards = (await fb.makeBriefCards('Top', 'Top/Top.md')).cards;
+	assert.equal(cards.length, 0, 'unknown or unwhitelisted files must never produce cards');
+});
+
+test('Package C: stat-only guarantee; attachment card path never calls cachedRead', async () => {
+	const app = makeApp({
+		'Top/Doc.pdf': 'huge binary'.repeat(1000),
+		'Top/Pic.png': 'huge png'.repeat(1000),
+		'Top/empty.txt': '',
+	});
+	let cachedReadCount = 0;
+	const origCachedRead = app.vault.cachedRead;
+	app.vault.cachedRead = async (f) => {
+		cachedReadCount++;
+		return origCachedRead(f);
+	};
+
+	const fb = new FolderBrief(app, undefined, { includeNonNoteFiles: true });
+	const cardBlock = await fb.makeBriefCards('Top', '');
+	assert.equal(cardBlock.cards.length, 3);
+	assert.equal(cachedReadCount, 0, 'vault.cachedRead must NEVER be called for attachments');
+});
+
+test('Package C: folder summary includes ", N files" only when setting is ON and N > 0', async () => {
+	const app = makeApp({
+		'Top/Sub/note.md': 'content',
+		'Top/Sub/b.base': 'base',
+		'Top/Sub/c.canvas': 'canvas',
+		'Top/Sub/doc.pdf': 'pdf',
+		'Top/Sub/pic.png': 'png',
+		'Top/Sub/secret.pem': 'ignored', // not in whitelist, so not counted in files
+	});
+
+	// Setting OFF: matches Package B exactly (no files clause)
+	const fbOff = new FolderBrief(app, undefined, { includeNonNoteFiles: false });
+	const cardOff = await fbOff.makeFolderCard('Top', 'Top/Sub');
+	assert.equal(cardOff.abstract, 'Contains 0 folders, 1 notes, 1 bases, 1 canvases.');
+
+	// Setting ON: appends ", 2 files" (doc.pdf and pic.png, secret.pem ignored)
+	const fbOn = new FolderBrief(app, undefined, { includeNonNoteFiles: true });
+	const cardOn = await fbOn.makeFolderCard('Top', 'Top/Sub');
+	assert.equal(cardOn.abstract, 'Contains 0 folders, 1 notes, 1 bases, 1 canvases, 2 files.');
+
+	// Setting ON but 0 attachment files: no ", 0 files" clause
+	const appNoFiles = makeApp({
+		'Top/Sub2/note.md': 'content',
+	});
+	const fbOnNoFiles = new FolderBrief(appNoFiles, undefined, { includeNonNoteFiles: true });
+	const cardOnNoFiles = await fbOnNoFiles.makeFolderCard('Top', 'Top/Sub2');
+	assert.equal(cardOnNoFiles.abstract, 'Contains 0 folders, 1 notes.');
+});
+
