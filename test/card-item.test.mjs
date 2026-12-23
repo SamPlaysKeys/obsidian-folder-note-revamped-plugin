@@ -276,3 +276,116 @@ test('createFolderNote with card/button elements morphs in place even when the n
 	await card.createFolderNote(app, fn, cardEl, btnEl);
 	assert.equal((cardEl.listeners.click || []).length, 1);
 });
+
+test('CardStyle round-trip: Base, Canvas, Pdf, File serialize to YAML and restore via fromDict', () => {
+	const cases = [
+		{ style: CardStyle.Base, expectedHead: 'Base' },
+		{ style: CardStyle.Canvas, expectedHead: 'Canvas' },
+		{ style: CardStyle.Pdf, expectedHead: 'PDF' },
+		{ style: CardStyle.File, expectedHead: 'File' },
+	];
+
+	for (const { style, expectedHead } of cases) {
+		const card = new CardItem('TestItem', style);
+		const yaml = card.getYamlCode('  ');
+		assert.ok(yaml.includes(`head: '${expectedHead}'`), `expected head: '${expectedHead}' in YAML, got:\n${yaml}`);
+
+		const restored = new CardItem('Fresh', CardStyle.Note);
+		restored.fromDict({ head: expectedHead });
+		assert.equal(restored.cardStyle, style, `expected head '${expectedHead}' to restore style ${style}`);
+	}
+});
+
+test('fromDict matches PDF case-insensitively', () => {
+	for (const variant of ['pdf', 'Pdf', 'PDF', 'pDf']) {
+		const card = new CardItem('Document', CardStyle.Note);
+		card.fromDict({ head: variant });
+		assert.equal(card.cardStyle, CardStyle.Pdf, `expected '${variant}' to map to CardStyle.Pdf`);
+	}
+});
+
+test('fromDict preserves CardStyle.Note for unknown or missing head values (backward compatibility)', () => {
+	const card1 = new CardItem('Item', CardStyle.Note);
+	card1.fromDict({ head: 'Wibble' });
+	assert.equal(card1.cardStyle, CardStyle.Note);
+
+	const card2 = new CardItem('Item', CardStyle.Note);
+	card2.fromDict({});
+	assert.equal(card2.cardStyle, CardStyle.Note);
+});
+
+test('getBoxElement renders banner with thumb-color-<style> class and default banner text', () => {
+	installDomStubs();
+	const app = makeApp({});
+
+	const styles = [
+		{ style: CardStyle.Base, cls: 'thumb-color-base', text: 'Base' },
+		{ style: CardStyle.Canvas, cls: 'thumb-color-canvas', text: 'Canvas' },
+		{ style: CardStyle.Pdf, cls: 'thumb-color-pdf', text: 'PDF' },
+		{ style: CardStyle.File, cls: 'thumb-color-file', text: 'File' },
+	];
+
+	for (const { style, cls, text } of styles) {
+		const card = new CardItem('Item', style);
+		const cardEl = card.getBoxElement(app, '');
+		const headEl = cardEl.children[0];
+		assert.ok(headEl.hasClass('thumb-color'), `expected thumb-color class on banner for ${text}`);
+		assert.ok(headEl.hasClass(cls), `expected ${cls} class on banner for ${text}`);
+		assert.equal(headEl.textContent, text);
+	}
+
+	// Custom headText overrides the default banner text
+	const customCard = new CardItem('Item', CardStyle.Base);
+	customCard.setHeadText('Database');
+	const customCardEl = customCard.getBoxElement(app, '');
+	const customHeadEl = customCardEl.children[0];
+	assert.ok(customHeadEl.hasClass('thumb-color-base'));
+	assert.equal(customHeadEl.textContent, 'Database');
+});
+
+test('landmine fix: getBoxElement does not mutate cardStyle to CardStyle.Image when headImage is set', () => {
+	installDomStubs();
+	const app = makeApp({});
+	const card = new CardItem('TestBase', CardStyle.Base);
+	card.setHeadImage('cover.png');
+	const cardEl = card.getBoxElement(app, '');
+	// cardStyle must NOT be mutated to CardStyle.Image
+	assert.equal(card.cardStyle, CardStyle.Base, 'cardStyle must remain CardStyle.Base');
+	assert.ok(cardEl.children[0].hasClass('thumb'));
+
+	// When rendered without a head image (or if headImage is cleared), it renders the thumb-color-base banner
+	// In the buggy code, cardStyle was mutated to CardStyle.Image, so it permanently lost its typed banner
+	card.headImage = undefined;
+	const noImgEl = card.getBoxElement(app, '');
+	assert.ok(noImgEl.children[0].hasClass('thumb-color-base'), 'banner still has thumb-color-base');
+	assert.equal(noImgEl.children[0].textContent, 'Base');
+
+	// Also assert a card with headImage and NO explicit typed style still renders a thumb/thumb-color banner
+	const colorCard = new CardItem('Plain', CardStyle.Note);
+	colorCard.setHeadImage('#2ecc71');
+	const colorEl = colorCard.getBoxElement(app, '');
+	assert.ok(colorEl.children[0].hasClass('thumb-color'));
+	assert.equal(colorEl.children[0].attrs.style, 'background-color: #2ecc71;');
+
+	const imgCard = new CardItem('Plain', CardStyle.Note);
+	imgCard.setHeadImage('photo.jpg');
+	const imgEl = imgCard.getBoxElement(app, '');
+	assert.ok(imgEl.children[0].hasClass('thumb'));
+});
+
+test('landmine fix: folder cards with headImage retain CardStyle.Folder and render folder-note badge', () => {
+	installDomStubs();
+	const app = makeApp({ 'Top/Plain/Plain.md': 'note' }, ['Top']);
+	const fn = makeFolderNote(app, 'inside');
+	const card = new CardItem('Plain', CardStyle.Folder);
+	card.setFolderPath('Top/Plain');
+	card.setFolderNotePath('Top/Plain/Plain.md');
+	card.setHeadImage('folder-cover.png');
+	const cardEl = card.getBoxElement(app, '', fn);
+	assert.equal(card.cardStyle, CardStyle.Folder);
+	const headEl = cardEl.children[0];
+	assert.ok(headEl.hasClass('thumb'));
+	const badge = headEl.children.find((el) => el.hasClass('ccard-badge'));
+	assert.ok(badge, 'badge is retained on folder card with headImage');
+	assert.ok(badge.hasClass('ccard-folder-note-icon'));
+});

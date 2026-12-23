@@ -7,6 +7,21 @@ import type { FolderNote } from './folder-note';
 // Folder Brief
 // ------------------------------------------------------------
 
+export const ATTACHMENT_EXTENSIONS: readonly string[] = [
+    // pdf
+    'pdf',
+    // images
+    'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'avif', 'ico', 'tiff',
+    // data/doc
+    'json', 'yaml', 'yml', 'toml', 'xml', 'csv', 'tsv', 'txt',
+    // audio/video
+    'mp3', 'wav', 'ogg', 'flac', 'm4a', 'mp4', 'mov', 'webm', 'mkv',
+    // archives
+    'zip', 'tar', 'gz', '7z', 'rar',
+] as const;
+
+const ATTACHMENT_EXT_SET = new Set<string>(ATTACHMENT_EXTENSIONS);
+
 export class FolderBrief {
     app: App;
     folderNote?: FolderNote;
@@ -14,14 +29,16 @@ export class FolderBrief {
     briefMax: number;
     noteOnly: boolean;
     exclude: string[];
+    includeNonNoteFiles: boolean;
 
-    constructor(app: App, folderNote?: FolderNote) {
+    constructor(app: App, folderNote?: FolderNote, options?: { includeNonNoteFiles?: boolean }) {
         this.app = app;
         this.folderNote = folderNote;
         this.folderPath = '';
         this.briefMax = 64;
         this.noteOnly = false;
         this.exclude = [];
+        this.includeNonNoteFiles = options?.includeNonNoteFiles ?? false;
     }
 
     // generate folder overview
@@ -52,13 +69,27 @@ export class FolderBrief {
             }
         }
 
-        // notes
+        // notes and supported non-md files
         for (let i = 0; i < subFileList.length; i++) {
-            const subFilePath = subFileList[i].path;
-            if (subFileList[i].extension != 'md') continue;
+            const subFile = subFileList[i];
+            const subFilePath = subFile.path;
             if (subFilePath == activeNotePath) continue; // omit self includeing
-            const noteCard = await this.makeNoteCard(folderPrefix, subFilePath);
-            cardBlock.addCard(noteCard);
+            const ext = subFile.extension.toLowerCase();
+            if (ext == 'md') {
+                const noteCard = await this.makeNoteCard(folderPrefix, subFilePath);
+                cardBlock.addCard(noteCard);
+            } else if (ext == 'base') {
+                const baseCard = await this.makeBaseCard(folderPrefix, subFilePath);
+                cardBlock.addCard(baseCard);
+            } else if (ext == 'canvas') {
+                const canvasCard = await this.makeCanvasCard(folderPrefix, subFilePath);
+                cardBlock.addCard(canvasCard);
+            } else if (this.includeNonNoteFiles && ATTACHMENT_EXT_SET.has(ext)) {
+                const attachmentCard = await this.makeAttachmentCard(folderPrefix, subFilePath);
+                cardBlock.addCard(attachmentCard);
+            } else {
+                continue;
+            }
         }
 
         // return
@@ -124,15 +155,110 @@ export class FolderBrief {
 
         // description
         const subChildren = this.getChildren(subFolderPath);
-        let folderBrief = 'Contains ';
-        folderBrief += subChildren.folders.length.toString() + ' folders, ';
-        folderBrief += subChildren.files.filter(f => f.extension == 'md').length.toString() + ' notes.';
+        const noteCount = subChildren.files.filter(f => f.extension == 'md').length;
+        const baseCount = subChildren.files.filter(f => f.extension == 'base').length;
+        const canvasCount = subChildren.files.filter(f => f.extension == 'canvas').length;
+        const fileCount = this.includeNonNoteFiles
+            ? subChildren.files.filter(f => ATTACHMENT_EXT_SET.has(f.extension.toLowerCase())).length
+            : 0;
+        let folderBrief = `Contains ${subChildren.folders.length} folders, ${noteCount} notes`;
+        if (baseCount > 0) {
+            folderBrief += `, ${baseCount} bases`;
+        }
+        if (canvasCount > 0) {
+            folderBrief += `, ${canvasCount} canvases`;
+        }
+        if (this.includeNonNoteFiles && fileCount > 0) {
+            folderBrief += `, ${fileCount} files`;
+        }
+        folderBrief += '.';
         card.setAbstract(folderBrief);
 
         // footnote, use date in the future
         card.setFootnote(subFolderPath.replace(folderPath ? folderPath + '/' : '', ''));
         
         // return
+        return card;
+    }
+
+    // make attachment brief card
+    async makeAttachmentCard(folderPath: string, filePath: string) {
+        const file = this.app.vault.getAbstractFileByPath(filePath);
+        const ext = (file instanceof TFile ? file.extension : (filePath.split('.').pop() || '')).toLowerCase();
+        const style = ext === 'pdf' ? CardStyle.Pdf : CardStyle.File;
+
+        if (!file || !(file instanceof TFile)) {
+            const fileName = filePath.split('/').pop() || filePath;
+            const dot = fileName.lastIndexOf('.');
+            const title = dot > 0 ? fileName.substring(0, dot) : fileName;
+            const card = new CardItem(title, style);
+            card.setTitleLink(filePath);
+            return card;
+        }
+
+        const card = new CardItem(file.basename, style);
+        card.setTitleLink(filePath);
+        card.setAbstract('Attachment file.');
+
+        if (file.stat) {
+            const date = new Date(file.stat.mtime);
+            card.setFootnote(date.toLocaleString());
+        } else {
+            card.setFootnote(filePath.replace(folderPath ? folderPath + '/' : '', ''));
+        }
+
+        return card;
+    }
+
+    // make base brief card
+    async makeBaseCard(folderPath: string, filePath: string) {
+        const file = this.app.vault.getAbstractFileByPath(filePath);
+        if (!file || !(file instanceof TFile)) {
+            const fileName = filePath.split('/').pop() || filePath;
+            const dot = fileName.lastIndexOf('.');
+            const baseTitle = dot > 0 ? fileName.substring(0, dot) : fileName;
+            const card = new CardItem(baseTitle, CardStyle.Base);
+            card.setTitleLink(filePath);
+            return card;
+        }
+
+        const card = new CardItem(file.basename, CardStyle.Base);
+        card.setTitleLink(filePath);
+        card.setAbstract('Obsidian base.');
+
+        if (file.stat) {
+            const date = new Date(file.stat.mtime);
+            card.setFootnote(date.toLocaleString());
+        } else {
+            card.setFootnote(filePath.replace(folderPath ? folderPath + '/' : '', ''));
+        }
+
+        return card;
+    }
+
+    // make canvas brief card
+    async makeCanvasCard(folderPath: string, filePath: string) {
+        const file = this.app.vault.getAbstractFileByPath(filePath);
+        if (!file || !(file instanceof TFile)) {
+            const fileName = filePath.split('/').pop() || filePath;
+            const dot = fileName.lastIndexOf('.');
+            const canvasTitle = dot > 0 ? fileName.substring(0, dot) : fileName;
+            const card = new CardItem(canvasTitle, CardStyle.Canvas);
+            card.setTitleLink(filePath);
+            return card;
+        }
+
+        const card = new CardItem(file.basename, CardStyle.Canvas);
+        card.setTitleLink(filePath);
+        card.setAbstract('Obsidian canvas.');
+
+        if (file.stat) {
+            const date = new Date(file.stat.mtime);
+            card.setFootnote(date.toLocaleString());
+        } else {
+            card.setFootnote(filePath.replace(folderPath ? folderPath + '/' : '', ''));
+        }
+
         return card;
     }
 

@@ -29,7 +29,7 @@ export default class FolderNotePlugin extends Plugin {
         // for ccard rendering
         this.registerMarkdownCodeBlockProcessor('ccard', async (source, el, ctx) => {
             // run processer
-            const proc = new ccardProcessor(this.app);
+            const proc = new ccardProcessor(this.app, this.settings.includeNonNoteFiles);
             await proc.run(source, el, ctx, this.folderNote);
         });
 
@@ -76,7 +76,7 @@ export default class FolderNotePlugin extends Plugin {
                     const activeFile = this.app.workspace.getActiveFile();
                     if (activeFile) {
                         // generate brief
-                        const folderBrief = new FolderBrief(this.app, this.folderNote);
+                        const folderBrief = new FolderBrief(this.app, this.folderNote, { includeNonNoteFiles: this.settings.includeNonNoteFiles });
                         const folderPath = await this.folderNote.getNoteFolderBriefPath(activeFile.path);
                         const briefCards = await folderBrief.makeBriefCards(folderPath, activeFile.path);
                         editor.replaceSelection(briefCards.getYamlCode(), "end");
@@ -110,6 +110,7 @@ export default class FolderNotePlugin extends Plugin {
             this.settings.folderNoteName);
         this.folderNote.initContent = this.settings.folderNoteStrInit;
         this.folderNote.hideNoteFile = this.settings.folderNoteHide;
+        this.folderNote.includeNonNoteFiles = this.settings.includeNonNoteFiles;
     }
 
     async loadSettings() {

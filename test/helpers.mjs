@@ -18,6 +18,7 @@ export class TFile extends TAbstractFile {
 		super(path);
 		const dot = this.name.lastIndexOf('.');
 		this.extension = dot > 0 ? this.name.substring(dot + 1) : '';
+		this.basename = dot > 0 ? this.name.substring(0, dot) : this.name;
 		this.stat = { mtime };
 	}
 }
@@ -109,6 +110,7 @@ export function makeApp(files = {}, folders = []) {
 			if (item instanceof TFile) {
 				const dot = item.name.lastIndexOf('.');
 				item.extension = dot > 0 ? item.name.substring(dot + 1) : '';
+				item.basename = dot > 0 ? item.name.substring(0, dot) : item.name;
 				if (contents.has(oldPath)) {
 					contents.set(item.path, contents.get(oldPath));
 					contents.delete(oldPath);
@@ -137,6 +139,7 @@ export function makeApp(files = {}, folders = []) {
 			cachedRead: async (file) => contents.get(file.path),
 			on: (name, handler) => { handlers[name].push(handler); },
 			adapter: {
+				getResourcePath: (path) => 'app://local/' + path,
 				exists: async (path) => byPath.has(path),
 				rename: async (oldPath, newPath) => {
 					const file = byPath.get(oldPath);

@@ -11,9 +11,11 @@ import * as Yaml from 'yaml';
 
 export class ccardProcessor {
     app: App;
+    includeNonNoteFiles: boolean;
 
-    constructor(app: App) {
+    constructor(app: App, includeNonNoteFiles = false) {
         this.app = app;
+        this.includeNonNoteFiles = includeNonNoteFiles;
     }
     
     async run(source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext, folderNote: FolderNote) {
@@ -92,6 +94,9 @@ export class ccardProcessor {
         const folderBrief = new FolderBrief(this.app, folderNote);
 
         // brief options
+        folderBrief.includeNonNoteFiles = (yaml.includeNonNoteFiles !== undefined)
+            ? yaml.includeNonNoteFiles
+            : this.includeNonNoteFiles;
         if (yaml.briefMax) {
             folderBrief.briefMax = yaml.briefMax;
         }

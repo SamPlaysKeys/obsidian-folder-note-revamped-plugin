@@ -2,6 +2,16 @@
 
 **For updating from version < 0.4.0**, please refer to [Update from old version](update-old-version.md).
 
+## 1.2.x
+
+<!-- release-notes:1.2.0 -->
+> **What's New in v1.2.0 — New Folder Brief Card Types:** Folder briefs (`ccard`) can now show cards for more of your vault: Obsidian **Bases** (`.base`) and **Canvases** (`.canvas`) appear automatically, and an opt-in **Include non-note files** setting adds cards for PDFs, images and other common attachments.
+<!-- /release-notes:1.2.0 -->
+
+- Obsidian Bases (`.base`) and Canvas (`.canvas`) files in a folder now get their own cards in folder briefs, with distinct labels and colors; they always appear regardless of the new setting (1.2.0)
+- new **Include non-note files** setting (off by default) adds cards for PDFs, images, documents, media and archives to folder briefs, with a fixed built-in list of supported file types (1.2.0)
+- attachment cards show a colored type banner and default text; they are read from file metadata only, so large files are never opened (1.2.0)
+
 ## 1.1.x
 
 <!-- release-notes:1.1.0 -->
