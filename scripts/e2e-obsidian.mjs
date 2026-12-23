@@ -228,9 +228,45 @@ try {
         await new Promise(r => setTimeout(r, 1500));
         const root = leaf.view.containerEl;
         const cards = root.querySelectorAll('.cute-card-view, .strip-card-view');
-        return {count: cards.length, text: root.querySelector('.markdown-preview-view').innerText};`);
+        const baseBanner = root.querySelector('.thumb-color-base');
+        const pdfBanner = root.querySelector('.thumb-color-pdf');
+        return {
+            count: cards.length,
+            text: root.querySelector('.markdown-preview-view').innerText,
+            baseBanner: baseBanner ? baseBanner.textContent.trim() : null,
+            pdfBannerOff: !!pdfBanner,
+        };`);
     check('ccard block renders cards for the notes in the folder', rendered.count >= 2, `cards: ${rendered.count}`);
     check('rendered cards show the note titles', rendered.text.includes('Alpha') && rendered.text.includes('Beta'), rendered.text);
+    check('base file renders a Base card', rendered.baseBanner === 'Base', String(rendered.baseBanner));
+    check('pdf file has no card when Include non-note files is off', !rendered.pdfBannerOff);
+
+    // ---- ccard with includeNonNoteFiles enabled ----
+    const pdfRender = ev(`
+        const p = app.plugins.plugins[${JSON.stringify(ID)}];
+        p.settings.includeNonNoteFiles = true;
+        await p.saveSettings();
+        try {
+            const leaf = app.workspace.getLeavesOfType('markdown').find(l => l.view && l.view.file && l.view.file.path === ${JSON.stringify(DIR + '/Created/Created.md')}) || app.workspace.getLeaf(false);
+            leaf.view.previewMode.rerender(true);
+            await new Promise(r => setTimeout(r, 1500));
+            const root = leaf.view.containerEl;
+            const pdfBanner = root.querySelector('.thumb-color-pdf');
+            return {
+                pdfBanner: pdfBanner ? pdfBanner.textContent.trim() : null,
+            };
+        } finally {
+            p.settings.includeNonNoteFiles = false;
+            await p.saveSettings();
+            try {
+                const leaf = app.workspace.getLeavesOfType('markdown').find(l => l.view && l.view.file && l.view.file.path === ${JSON.stringify(DIR + '/Created/Created.md')});
+                if (leaf && leaf.view && leaf.view.previewMode) {
+                    leaf.view.previewMode.rerender(true);
+                    await new Promise(r => setTimeout(r, 500));
+                }
+            } catch (e) {}
+        }`);
+    check('pdf file renders a Pdf card when Include non-note files is on', pdfRender.pdfBanner === 'PDF', String(pdfRender.pdfBanner));
 
     // ---- ccard uses the note that contains the block, not the active note ----
     // Render a note with a live brief in one pane while a note from another folder is active in
